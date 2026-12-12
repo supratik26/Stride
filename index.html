@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Stride — Step &amp; Distance Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="top-header">
+      <div>
+        <div class="brand-wordmark">Stride</div>
+        <div id="brand-date" class="brand-date">SAT, DEC 12</div>
+      </div>
+      <div class="header-actions">
+        <button id="open-calib-btn" class="icon-circle-btn" aria-label="Calibration and Goal Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6.5" x2="20" y2="6.5"></line>
+            <circle cx="9" cy="6.5" r="2" fill="var(--surface-2)"></circle>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <circle cx="15.5" cy="12" r="2" fill="var(--surface-2)"></circle>
+            <line x1="4" y1="17.5" x2="20" y2="17.5"></line>
+            <circle cx="10.5" cy="17.5" r="2" fill="var(--surface-2)"></circle>
+          </svg>
+        </button>
+        <button id="theme-toggle-btn" class="icon-circle-btn" aria-label="Toggle Dark or Light Mode">
+          <svg id="theme-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="3" x2="12" y2="5"></line>
+            <line x1="12" y1="19" x2="12" y2="21"></line>
+            <line x1="3" y1="12" x2="5" y2="12"></line>
+            <line x1="19" y1="12" x2="21" y2="12"></line>
+            <line x1="5.64" y1="5.64" x2="7.05" y2="7.05"></line>
+            <line x1="16.95" y1="16.95" x2="18.36" y2="18.36"></line>
+            <line x1="5.64" y1="18.36" x2="7.05" y2="16.95"></line>
+            <line x1="16.95" y1="7.05" x2="18.36" y2="5.64"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: TODAY -->
+    <main id="view-today" class="view active">
+      <section class="card">
+        <div class="ring-wrapper">
+          <svg class="ring-svg" viewBox="0 0 248 248" width="248" height="248">
+            <g id="ring-ticks"></g>
+            <circle cx="124" cy="124" r="98" fill="none" stroke="var(--border)" stroke-width="10" />
+            <circle id="progress-ring" cx="124" cy="124" r="98" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 124 124)" />
+          </svg>
+          <div class="ring-overlay">
+            <div class="ring-eyebrow">DAILY STEPS</div>
+            <div id="hero-steps" class="num-display">0</div>
+            <div id="hero-goal">of 15,000 goal</div>
+            <div id="hero-pct">0%</div>
+          </div>
+        </div>
+
+        <div id="goal-banner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Daily target met — steady work.</span>
+        </div>
+
+        <div id="sensor-notice" class="sensor-notice">
+          <span id="sensor-notice-text">Activity permission needed for live step counting.</span>
+          <button id="sensor-grant-btn" class="sensor-grant-btn">Enable</button>
+        </div>
+
+        <div class="action-row">
+          <button id="walk-btn" class="btn-walk">
+            <svg id="walk-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M7.5 5.25c0-1.08 1.18-1.74 2.11-1.18l9.86 5.91c.9.54.9 1.84 0 2.38l-9.86 5.91c-.93.56-2.11-.1-2.11-1.18V5.25z"></path>
+            </svg>
+            <span id="walk-label">Start Walk</span>
+          </button>
+          <button id="add-250-btn" class="btn-add hidden">+250</button>
+        </div>
+      </section>
+
+      <!-- Distance Covered Card (KM Only) -->
+      <section class="card">
+        <div class="card-header-row">
+          <span class="card-title">Distance Covered</span>
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" data-horizon="today">Today</button>
+            <button class="seg-btn" data-horizon="7d">7D</button>
+            <button class="seg-btn" data-horizon="30d">30D</button>
+            <button class="seg-btn" data-horizon="all">All</button>
+          </div>
+        </div>
+
+        <div class="dist-grid">
+          <div>
+            <span class="eyebrow">KILOMETERS</span>
+            <div class="dist-val-wrap">
+              <span id="dist-km" class="num-display">0.00</span>
+              <span class="unit-accent">km</span>
+            </div>
+          </div>
+          <div class="v-divider"></div>
+          <div>
+            <span id="dist-right-label" class="eyebrow">DAILY PACE</span>
+            <div class="dist-val-wrap">
+              <span id="dist-right-val" class="num-display">—</span>
+              <span id="dist-right-unit" class="unit-muted">min/km</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="dist-footer" class="dist-footer">Stride calibrated at 76 cm · ~0 min active</div>
+      </section>
+
+      <!-- 3-Column Metrics Strip Card -->
+      <section class="card telemetry-card">
+        <div class="telemetry-grid">
+          <div class="stat-cell">
+            <span class="eyebrow">ACTIVE TIME</span>
+            <div class="stat-val-row">
+              <span id="stat-min" class="stat-num num-display">0</span>
+              <span class="unit-muted">min</span>
+            </div>
+          </div>
+          <div class="v-divider-sm"></div>
+          <div class="stat-cell">
+            <span class="eyebrow">EST. BURN</span>
+            <div class="stat-val-row">
+              <span id="stat-kcal" class="stat-num num-display">0</span>
+              <span class="unit-muted">kcal</span>
+            </div>
+          </div>
+          <div class="v-divider-sm"></div>
+          <div class="stat-cell">
+            <span class="eyebrow">STREAK</span>
+            <div class="stat-val-row">
+              <span id="stat-streak" class="stat-num num-display" style="color: var(--sand);">0</span>
+              <span class="unit-muted">days</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Today's Movement Card -->
+      <section class="card">
+        <div class="card-header-row" style="margin-bottom: 14px;">
+          <span class="card-title">Today's Movement</span>
+          <span id="session-count" class="eyebrow">0 SESSIONS</span>
+        </div>
+        <div id="session-list" class="session-list"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: ANALYTICS -->
+    <section id="view-analytics" class="view">
+      <div class="view-header">
+        <h1 class="masthead">Analytics</h1>
+        <div class="segmented">
+          <button id="period-weekly" class="seg-btn active">Weekly</button>
+          <button id="period-monthly" class="seg-btn">Monthly</button>
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <p id="insight-headline" class="insight-headline"></p>
+        <div id="insight-sub" class="insight-sub"></div>
+      </div>
+
+      <div class="card">
+        <div class="pinned-header">
+          <div>
+            <span id="chart-label" class="eyebrow">TODAY</span>
+            <div class="pinned-steps-row">
+              <span id="chart-steps" class="num-display">0</span>
+              <span class="unit-muted">steps</span>
+            </div>
+            <div id="chart-km" class="mono" style="font-size: 11px; color: var(--text-2); margin-top: 4px;">0.00 km</div>
+          </div>
+          <span id="chart-status" class="status-pill">0%</span>
+        </div>
+
+        <div id="monthly-sub-row" class="monthly-sub-row">
+          <span class="eyebrow">GRANULARITY</span>
+          <div class="segmented">
+            <button id="mode-30d" class="seg-btn active">30 Days</button>
+            <button id="mode-4w" class="seg-btn">4 Weeks</button>
+          </div>
+        </div>
+
+        <svg id="chart-svg" class="chart-svg" viewBox="0 0 340 184"></svg>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="eyebrow">TOTAL STEPS</span>
+          <div id="kpi-steps" class="kpi-num num-display">0</div>
+          <div id="kpi-steps-sub" class="kpi-sub">0 active of 7 days</div>
+        </div>
+        <div class="kpi-card">
+          <span class="eyebrow">TOTAL DISTANCE</span>
+          <div id="kpi-km" class="kpi-num num-display">0.00 <span class="unit-accent" style="font-family: 'Plus Jakarta Sans', sans-serif;">km</span></div>
+          <div id="kpi-km-sub" class="kpi-sub">Stride 76 cm</div>
+        </div>
+        <div class="kpi-card">
+          <span class="eyebrow">DAILY AVERAGE</span>
+          <div id="kpi-avg" class="kpi-num num-display">0</div>
+          <div id="kpi-avg-sub" class="kpi-sub">0.00 km / day</div>
+        </div>
+        <div class="kpi-card">
+          <span class="eyebrow">GOAL HIT RATE</span>
+          <div id="kpi-hit" class="kpi-num num-display" style="color: var(--sage);">0%</div>
+          <div id="kpi-hit-sub" class="kpi-sub">0 of 7 days</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RECORDS -->
+    <section id="view-records" class="view">
+      <div class="view-header">
+        <h1 class="masthead">Records</h1>
+      </div>
+
+      <div class="pr-card">
+        <div class="eyebrow pr-eyebrow">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+          </svg>
+          ALL-TIME RECORD
+        </div>
+        <div class="pr-row">
+          <span id="pr-steps" class="num-display">0</span>
+          <span class="unit-muted" style="font-size: 14px;">steps</span>
+        </div>
+        <div id="pr-meta" class="pr-meta">0.00 km · Walk to set your first record</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row" style="margin-bottom: 12px;">
+          <span class="card-title">30-Day Consistency</span>
+          <span class="eyebrow">6 × 5 MATRIX</span>
+        </div>
+        <div class="heatmap-readout">
+          <span id="heat-date" style="color: var(--text);">Today</span>
+          <span id="heat-stats">0 steps · 0.00 km</span>
+        </div>
+        <div id="heatmap-grid" class="heatmap-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="log-filter-row">
+          <span class="card-title">Daily Steps Log</span>
+          <div class="segmented">
+            <button class="seg-btn active" data-filter="all">All</button>
+            <button class="seg-btn" data-filter="met">Goal Met</button>
+            <button class="seg-btn" data-filter="15k">15k+</button>
+          </div>
+        </div>
+        <div id="log-list" class="log-list"></div>
+      </div>
+    </section>
+
+    <footer style="margin-top: 6px; padding: 4px 0; text-align: center; font-family: 'Instrument Serif', Georgia, serif; font-size: 14px; letter-spacing: 0.01em; color: var(--text-3);">
+      Made with ❤️ by Supratik for Shree ❤️
+    </footer>
+  </div>
+
+  <!-- FLOATING BOTTOM NAVIGATION DOCK (STRICTLY 3 ICON-ONLY BUTTONS) -->
+  <div class="nav-dock">
+    <nav class="nav-pill" role="tablist" aria-label="Main Navigation">
+      <button class="nav-btn active" role="tab" aria-selected="true" aria-label="Today" data-tab="today">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M10.7 2.86a2.1 2.1 0 0 1 2.6 0l7.5 6.08a1.9 1.9 0 0 1 .7 1.48v8.48A2.6 2.6 0 0 1 18.9 21.5h-3.6a1.1 1.1 0 0 1-1.1-1.1v-4.5a2.2 2.2 0 0 0-4.4 0v4.5a1.1 1.1 0 0 1-1.1 1.1H5.1a2.6 2.6 0 0 1-2.6-2.6v-8.48c0-.58.26-1.12.7-1.48l7.5-6.08Z"></path>
+        </svg>
+      </button>
+
+      <button class="nav-btn" role="tab" aria-selected="false" aria-label="Analytics" data-tab="analytics">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="3.2" y="10.5" width="4.6" height="10.5" rx="2.3"></rect>
+          <rect x="9.7" y="3.5" width="4.6" height="17.5" rx="2.3"></rect>
+          <rect x="16.2" y="13.5" width="4.6" height="7.5" rx="2.3"></rect>
+        </svg>
+      </button>
+
+      <button class="nav-btn" role="tab" aria-selected="false" aria-label="Records" data-tab="records">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="7" y="2.2" width="2.4" height="4.2" rx="1.2"></rect>
+          <rect x="14.6" y="2.2" width="2.4" height="4.2" rx="1.2"></rect>
+          <path d="M5.6 4.2h12.8A2.8 2.8 0 0 1 21.2 7v1.8H2.8V7a2.8 2.8 0 0 1 2.8-2.8Z"></path>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M2.8 10.2h18.4v8.2a2.8 2.8 0 0 1-2.8 2.8H5.6a2.8 2.8 0 0 1-2.8-2.8v-8.2Zm4.4 2.3a1.2 1.2 0 0 0-1.2 1.2v1.2a1.2 1.2 0 0 0 1.2 1.2h1.2a1.2 1.2 0 0 0 1.2-1.2v-1.2a1.2 1.2 0 0 0-1.2-1.2H7.2Zm8.4 0a1.2 1.2 0 0 0-1.2 1.2v1.2a1.2 1.2 0 0 0 1.2 1.2h1.2a1.2 1.2 0 0 0 1.2-1.2v-1.2a1.2 1.2 0 0 0-1.2-1.2h-1.2Zm-8.4 4.7a1.2 1.2 0 0 0-1.2 1.2v.4a1.2 1.2 0 0 0 1.2 1.2h1.2a1.2 1.2 0 0 0 1.2-1.2v-.4a1.2 1.2 0 0 0-1.2-1.2H7.2Zm8.4 0a1.2 1.2 0 0 0-1.2 1.2v.4a1.2 1.2 0 0 0 1.2 1.2h1.2a1.2 1.2 0 0 0 1.2-1.2v-.4a1.2 1.2 0 0 0-1.2-1.2h-1.2Z"></path>
+        </svg>
+      </button>
+    </nav>
+  </div>
+
+  <!-- CALIBRATION & GOAL BOTTOM SHEET -->
+  <div id="calib-modal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title">Calibration &amp; Goal</h2>
+        <button id="calib-close-btn" class="sheet-close-btn" aria-label="Close Calibration Sheet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="control-block">
+        <div class="control-top">
+          <span class="eyebrow">DAILY STEP GOAL</span>
+          <span id="calib-goal-val" class="control-val num-display">15,000</span>
+        </div>
+        <input id="calib-goal-slider" type="range" min="8000" max="25000" step="500" value="15000" />
+        <div class="preset-grid">
+          <button class="preset-pill" data-preset="10000">10k</button>
+          <button class="preset-pill" data-preset="12000">12k</button>
+          <button class="preset-pill active" data-preset="15000">15k</button>
+          <button class="preset-pill" data-preset="18000">18k</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-top">
+          <span class="eyebrow">STRIDE LENGTH</span>
+          <span>
+            <span id="calib-stride-val" class="control-val num-display">76</span>
+            <span class="unit-muted"> cm</span>
+          </span>
+        </div>
+        <input id="calib-stride-slider" type="range" min="65" max="90" step="1" value="76" />
+      </div>
+
+      <div class="calib-meta-box">
+        <div class="calib-meta-row">
+          <span id="calib-sensor-status" class="calib-meta-label">Hardware Pedometer Ready</span>
+          <button id="calib-perm-btn" class="calib-mini-btn" style="display: none;">Grant</button>
+        </div>
+        <div id="calib-hc-row" class="calib-meta-row" style="display: none;">
+          <span class="calib-meta-label">Health Connect 30-Day Sync</span>
+          <button id="calib-hc-btn" class="calib-mini-btn">Sync Now</button>
+        </div>
+        <div class="calib-meta-row">
+          <span class="calib-meta-label">Manual +250 Quick-Add</span>
+          <button id="calib-quickadd-btn" class="calib-mini-btn">Off</button>
+        </div>
+      </div>
+
+      <button id="calib-save-btn" class="btn-save">Save &amp; Apply</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

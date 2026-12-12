@@ -1,0 +1,112 @@
+name: Build Stride APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test & Build Signed Release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.22.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run frontend unit tests
+        run: pnpm test
+
+      - name: Build web assets & sync Capacitor Android
+        run: |
+          pnpm build
+          npx cap sync android
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+
+      - name: Configure release signing keystore
+        run: |
+          KS_PATH="${{ github.workspace }}/android/stride-release.keystore"
+          if [ -n "${{ secrets.STRIDE_KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.STRIDE_KEYSTORE_B64 }}" | base64 --decode > "$KS_PATH"
+            echo "STRIDE_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+            echo "STRIDE_KEYSTORE_PASSWORD=${{ secrets.STRIDE_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "STRIDE_KEY_ALIAS=${{ secrets.STRIDE_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "STRIDE_KEY_PASSWORD=${{ secrets.STRIDE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storetype PKCS12 \
+              -alias stride \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass stride_release_key \
+              -keypass stride_release_key \
+              -dname "CN=Stride,O=Supratik,C=IN"
+            echo "STRIDE_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+            echo "STRIDE_KEYSTORE_PASSWORD=stride_release_key" >> "$GITHUB_ENV"
+            echo "STRIDE_KEY_ALIAS=stride" >> "$GITHUB_ENV"
+            echo "STRIDE_KEY_PASSWORD=stride_release_key" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run Android unit tests & build signed release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest assembleRelease --stacktrace
+
+      - name: Verify & stage Stride.apk
+        run: |
+          APK_IN="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK_IN"
+          "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --verbose "$APK_IN"
+          cp "$APK_IN" Stride.apk
+
+      - name: Upload Stride.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stride-release-apk
+          path: Stride.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish latest GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Stride.apk \
+            --target "$GITHUB_SHA" \
+            --title "Stride v1.0.0" \
+            --notes "Signed Release APK for Stride (commit ${GITHUB_SHA::7})."
