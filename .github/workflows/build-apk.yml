@@ -84,7 +84,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew testReleaseUnitTest assembleRelease --stacktrace
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --stacktrace
 
       - name: Verify & stage Stride.apk
         run: |
