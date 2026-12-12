@@ -159,10 +159,10 @@ class StridePlugin : Plugin(), SensorEventListener {
 
     @PluginMethod
     fun updateSettings(call: PluginCall) {
-        val dailyGoal = if (call.hasOption("dailyGoal")) call.getInt("dailyGoal") else null
-        val strideCm = if (call.hasOption("strideCm")) call.getInt("strideCm") else null
-        val theme = if (call.hasOption("theme")) call.getString("theme") else null
-        val devQuickAdd = if (call.hasOption("devQuickAdd")) call.getBoolean("devQuickAdd") else null
+        val dailyGoal = call.getInt("dailyGoal")
+        val strideCm = call.getInt("strideCm")
+        val theme = call.getString("theme")
+        val devQuickAdd = call.getBoolean("devQuickAdd")
 
         db.updateSettings(dailyGoal, strideCm, theme, devQuickAdd)
         if (theme != null) {
